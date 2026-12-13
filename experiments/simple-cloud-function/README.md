@@ -1,6 +1,6 @@
 # simple-cloud-function
 
-A private HTTP endpoint that greets you, run as a container on Cloud Run.
+A private HTTP endpoint that greets you, run as a container on Cloud Run. Without a token it answers 403.
 
 ## Run it locally
 

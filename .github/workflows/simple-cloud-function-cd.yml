@@ -1,0 +1,58 @@
+name: simple-cloud-function-cd
+
+# Builds the image and puts it on the existing Cloud Run service. The service,
+# its access and its triggers belong to the gcp-terraform repository.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "experiments/simple-cloud-function/**"
+      - ".github/workflows/simple-cloud-function-cd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # to sign in to GCP through Workload Identity Federation
+
+concurrency:
+  group: simple-cloud-function-cd
+  cancel-in-progress: false
+
+env:
+  SERVICE: simple-cloud-function
+  IMAGE: ${{ vars.ARTIFACT_REGISTRY }}/simple-cloud-function:${{ github.sha }}
+  REGION: ${{ vars.GCP_REGION }}
+  PROJECT_ID: ${{ vars.DEV_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: experiments/simple-cloud-function
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - run: pytest
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_APPS_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CICD_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Release
+        run: gcloud run services update "$SERVICE" --image "$IMAGE" --region "$REGION" --project "$PROJECT_ID"

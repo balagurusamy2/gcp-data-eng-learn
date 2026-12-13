@@ -1,0 +1,31 @@
+name: simple-cloud-function-ci
+
+# Tests and a container build. No cloud credentials.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "experiments/simple-cloud-function/**"
+      - ".github/workflows/simple-cloud-function-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: experiments/simple-cloud-function
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - run: pytest
+
+      - run: docker build -t simple-cloud-function .

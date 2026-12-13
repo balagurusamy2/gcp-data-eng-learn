@@ -1,0 +1,31 @@
+name: simple-gcs-trigger-cloudrun-ci
+
+# Tests and a container build. No cloud credentials.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "experiments/simple-gcs-trigger-cloudrun/**"
+      - ".github/workflows/simple-gcs-trigger-cloudrun-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: experiments/simple-gcs-trigger-cloudrun
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - run: pytest
+
+      - run: docker build -t simple-gcs-trigger-cloudrun .
